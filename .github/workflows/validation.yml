@@ -20,8 +20,25 @@ jobs:
       - name: Restore
         run: dotnet restore DorksAndDice.OperatorRuntime.slnx
 
+      - name: Audit direct and transitive NuGet dependencies
+        run: dotnet list DorksAndDice.OperatorRuntime.slnx package --vulnerable --include-transitive --no-restore
+
       - name: Build
         run: dotnet build DorksAndDice.OperatorRuntime.slnx --configuration Release --no-restore
 
       - name: Test
         run: dotnet test DorksAndDice.OperatorRuntime.slnx --configuration Release --no-build --logger "console;verbosity=normal"
+
+  validate-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build validation image
+        run: docker build --pull -t dorks-and-dice-operator-runtime:test .
+
+      - name: Verify current .NET runtime
+        uses: LegendMaster03/dorks-and-dice-site/.github/actions/verify-dotnet@ca60526e55c44aec62298ff349caa84a75324226
+        with:
+          image: dorks-and-dice-operator-runtime:test
+
