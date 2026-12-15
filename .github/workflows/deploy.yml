@@ -44,7 +44,12 @@ jobs:
 
       - name: Build image
         timeout-minutes: 10
-        run: docker build -t dorks-and-dice-operator-runtime:latest .
+        run: docker build --pull -t dorks-and-dice-operator-runtime:latest .
+
+      - name: Verify current .NET runtime
+        uses: LegendMaster03/dorks-and-dice-site/.github/actions/verify-dotnet@ca60526e55c44aec62298ff349caa84a75324226
+        with:
+          image: dorks-and-dice-operator-runtime:latest
 
       - name: Smoke test image
         timeout-minutes: 5
@@ -58,6 +63,11 @@ jobs:
             --env-file "$ENV_FILE" \
             dorks-and-dice-operator-runtime:latest \
             --smoke --rules-core
+
+      - name: Reverify current .NET runtime before deployment
+        uses: LegendMaster03/dorks-and-dice-site/.github/actions/verify-dotnet@ca60526e55c44aec62298ff349caa84a75324226
+        with:
+          image: dorks-and-dice-operator-runtime:latest
 
       - name: Deploy
         timeout-minutes: 5
