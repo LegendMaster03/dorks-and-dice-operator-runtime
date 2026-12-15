@@ -10,18 +10,38 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright/dotnet:v1.62.0-noble
-      options: --user 1001 --ipc=host
 
     steps:
       - uses: actions/checkout@v6
 
-      - name: Restore
-        run: dotnet restore DorksAndDice.OperatorRuntime.slnx
+      - name: Build serviced browser test image
+        run: docker build --pull --target browser-test -t dorks-and-dice-operator-runtime:browser-test .
 
-      - name: Build
-        run: dotnet build DorksAndDice.OperatorRuntime.slnx --configuration Release --no-restore
+      - name: Verify current test SDK and runtime
+        uses: LegendMaster03/dorks-and-dice-site/.github/actions/verify-dotnet@ca60526e55c44aec62298ff349caa84a75324226
+        with:
+          image: dorks-and-dice-operator-runtime:browser-test
+          sdk: 'true'
 
-      - name: Test
-        run: dotnet test DorksAndDice.OperatorRuntime.slnx --configuration Release --no-build --logger "console;verbosity=normal"
+      - name: Restore, audit, build and test
+        run: |
+          docker run --rm --ipc=host dorks-and-dice-operator-runtime:browser-test sh -c '
+            set -e
+            dotnet restore DorksAndDice.OperatorRuntime.slnx
+            dotnet list DorksAndDice.OperatorRuntime.slnx package --vulnerable --include-transitive --no-restore
+            dotnet build DorksAndDice.OperatorRuntime.slnx --configuration Release --no-restore
+            dotnet test DorksAndDice.OperatorRuntime.slnx --configuration Release --no-build --logger "console;verbosity=normal"
+          '
+
+  validate-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build validation image
+        run: docker build --pull -t dorks-and-dice-operator-runtime:test .
+
+      - name: Verify current .NET runtime
+        uses: LegendMaster03/dorks-and-dice-site/.github/actions/verify-dotnet@ca60526e55c44aec62298ff349caa84a75324226
+        with:
+          image: dorks-and-dice-operator-runtime:test
